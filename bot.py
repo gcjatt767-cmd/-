@@ -1,42 +1,46 @@
-
 import os
 import requests
-import time
-
-API_KEY = os.environ["CRICWIX_API_KEY"]
-BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
-CHANNEL = "@IronTossLine"
+import json
 
 API = "https://api.cricwix.com/ext/v1"
-
-def send_message(message):
-    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-    requests.post(url, data={
-        "chat_id": CHANNEL,
-        "text": message,
-        "parse_mode": "HTML"
-    }, timeout=20)
-
-def get_fixtures(status):
-    response = requests.get(
-        f"{API}/fixtures",
-        headers={"X-Api-Key": API_KEY},
-        params={"status": status, "limit": 100},
-        timeout=30
-    )
-    response.raise_for_status()
-    return response.json().get("data", {}).get("fixtures", [])
+HEADERS = {
+    "X-Api-Key": os.environ["CRICWIX_API_KEY"]
+}
 
 def main():
     for status in ["upcoming", "live"]:
-        try:
-            matches = get_fixtures(status)
-            print(status, len(matches), "matches found")
-            for match in matches:
-                print(match)
-        except Exception as error:
-            print("API error:", error)
+        print("\nCHECKING:", status)
+
+        response = requests.get(
+            f"{API}/fixtures",
+            headers=HEADERS,
+            params={"status": status, "limit": 2},
+            timeout=30
+        )
+        response.raise_for_status()
+
+        data = response.json()
+        fixtures = data.get("data", {}).get("fixtures", [])
+
+        print("TOTAL MATCHES:", len(fixtures))
+
+        for match in fixtures:
+            print("\nMATCH FIELDS:")
+            print(list(match.keys()))
+
+            print("\nCOMPLETE MATCH DATA:")
+            print(json.dumps(match, indent=2))
+
+            match_id = match.get("fixture_id")
+
+            if status == "live" and match_id:
+                live = requests.get(
+                    f"{API}/live/{match_id}",
+                    headers=HEADERS,
+                    timeout=30
+                )
+                print("\nLIVE ENDPOINT STATUS:", live.status_code)
+                print(live.text[:5000])
 
 if __name__ == "__main__":
     main()
-
