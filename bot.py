@@ -1,46 +1,27 @@
+
 import os
 import requests
-import json
 
-API = "https://api.cricwix.com/ext/v1"
-HEADERS = {
-    "X-Api-Key": os.environ["CRICWIX_API_KEY"]
-}
+BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+CHANNEL = "@IronTossLine"
 
-def main():
-    for status in ["upcoming", "live"]:
-        print("\nCHECKING:", status)
+if os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch":
+    if not BOT_TOKEN:
+        raise ValueError("TELEGRAM_BOT_TOKEN secret missing")
 
-        response = requests.get(
-            f"{API}/fixtures",
-            headers=HEADERS,
-            params={"status": status, "limit": 2},
-            timeout=30
-        )
-        response.raise_for_status()
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
 
-        data = response.json()
-        fixtures = data.get("data", {}).get("fixtures", [])
+    response = requests.post(
+        url,
+        json={
+            "chat_id": CHANNEL,
+            "text": "🤖 JARVIS AI is connected!\nTelegram bot test successful."
+        },
+        timeout=30
+    )
 
-        print("TOTAL MATCHES:", len(fixtures))
-
-        for match in fixtures:
-            print("\nMATCH FIELDS:")
-            print(list(match.keys()))
-
-            print("\nCOMPLETE MATCH DATA:")
-            print(json.dumps(match, indent=2))
-
-            match_id = match.get("fixture_id")
-
-            if status == "live" and match_id:
-                live = requests.get(
-                    f"{API}/live/{match_id}",
-                    headers=HEADERS,
-                    timeout=30
-                )
-                print("\nLIVE ENDPOINT STATUS:", live.status_code)
-                print(live.text[:5000])
-
-if __name__ == "__main__":
-    main()
+    print(response.text)
+    response.raise_for_status()
+    print("TEST MESSAGE SENT SUCCESSFULLY")
+else:
+    print("Scheduled run: test skipped.")
