@@ -1,26 +1,37 @@
 name: JARVIS AI Telegram Bot
 
-on:
+"on":
   workflow_dispatch:
   schedule:
     - cron: "*/5 * * * *"
 
+permissions:
+  contents: write
+
+concurrency:
+  group: jarvis-cricket-bot
+  cancel-in-progress: false
+
 jobs:
   run-bot:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
-        run: pip install requests python-telegram-bot
+      - name: Install Requirements
+        run: pip install requests
 
-      - name: Run bot
+      - name: Run JARVIS Bot
         env:
           CRICWIX_API_KEY: ${{ secrets.CRICWIX_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
